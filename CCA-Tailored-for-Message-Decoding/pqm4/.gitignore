@@ -1,0 +1,48 @@
+# IDE and local tooling
+.idea/
+.vscode/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.resolved_sources/
+tmp/
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Raw physical-acquisition data (kept locally, not in Git)
+Trace/
+DataAnalysis/Datasets/
+DataAnalysis/ToyDataset/
+*.npy
+*.npz
+*.mat
+*.cwtrace
+
+# Native and embedded build products
+testvectors/
+benchmarks/
+bin/
+bin-host/
+compile_commands.json
+*.o
+*.obj
+*.bin
+*.elf
+*.hex
+*.map
+*.a
+*.d
+*.so
+*.dll
+*.exe
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

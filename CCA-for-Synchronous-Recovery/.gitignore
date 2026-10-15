@@ -1,0 +1,46 @@
+# IDE and local tooling
+.idea/
+.vscode/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+tmp/
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# JavaScript dependencies accidentally present in reference trees
+node_modules/
+
+# Raw physical-acquisition data (kept locally, not in Git)
+**/Datasets/
+**/ToyDataset/
+**/Trace/
+*.npy
+*.npz
+*.mat
+*.cwtrace
+
+# Native and embedded build products
+pqm4/bin/
+pqm4/elf/
+*.o
+*.obj
+*.d
+*.a
+*.so
+*.dll
+*.exe
+*.elf
+*.hex
+*.map
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

@@ -1,0 +1,131 @@
+% Required packages in the document preamble:
+% \usepackage{pgfplots}
+% \usepackage{pgfplotstable}
+% \usepackage{subcaption}
+% \pgfplotsset{compat=1.18}
+%
+% Upload message_recovery_plot.csv to Graph/message_recovery_plot.csv.
+
+\pgfplotstableread[col sep=comma]
+{Graph/message_recovery_plot.csv}\messagerecoverydata
+
+\pgfplotsset{
+    message recovery axis/.style={
+        width=\linewidth,
+        height=3.7cm,
+        scale only axis,
+        xmin=1,
+        xmax=100,
+        ymin=50,
+        ymax=100,
+        xtick={1,25,50,75,100},
+        ytick={50,60,70,80,90,100},
+        tick label style={font=\footnotesize},
+        label style={font=\footnotesize},
+        grid=major,
+        grid style={gray!20},
+        axis line style={black!70},
+        unbounded coords=jump,
+    }
+}
+
+\begin{figure*}[t]
+\centering
+
+\begin{subfigure}[b]{0.31\textwidth}
+\centering
+\begin{tikzpicture}[trim axis left,trim axis right]
+\begin{axis}[
+    message recovery axis,
+    ylabel={Accuracy (\%)},
+    xlabel={\phantom{Averaged traces}},
+]
+\addplot[
+    blue!75!black,
+    very thick,
+    solid,
+] table[
+    x=averaging_count,
+    y=lda_complete_byte,
+] {\messagerecoverydata};
+\addplot[
+    orange!90!black,
+    very thick,
+    dashed,
+] table[
+    x=averaging_count,
+    y=lda_first_bit,
+] {\messagerecoverydata};
+\end{axis}
+\end{tikzpicture}
+\caption{LDA.}
+\label{fig:message_recovery_lda}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.31\textwidth}
+\centering
+\begin{tikzpicture}[trim axis left,trim axis right]
+\begin{axis}[
+    message recovery axis,
+    ylabel={\phantom{Accuracy (\%)}},
+    yticklabels=\empty,
+    ytick style={draw=none},
+    xlabel={Averaged traces},
+]
+\addplot[
+    blue!75!black,
+    very thick,
+    solid,
+] table[
+    x=averaging_count,
+    y=euclidean_complete_byte,
+] {\messagerecoverydata};
+\addplot[
+    orange!90!black,
+    very thick,
+    dashed,
+] table[
+    x=averaging_count,
+    y=euclidean_first_bit,
+] {\messagerecoverydata};
+\end{axis}
+\end{tikzpicture}
+\caption{Euclidean distance.}
+\label{fig:message_recovery_euclidean}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.31\textwidth}
+\centering
+\begin{tikzpicture}[trim axis left,trim axis right]
+\begin{axis}[
+    message recovery axis,
+    ylabel={\phantom{Accuracy (\%)}},
+    yticklabels=\empty,
+    ytick style={draw=none},
+    xlabel={\phantom{Averaged traces}},
+]
+\addplot[
+    blue!75!black,
+    very thick,
+    solid,
+] table[
+    x=averaging_count,
+    y=correlation_complete_byte,
+] {\messagerecoverydata};
+\addplot[
+    orange!90!black,
+    very thick,
+    dashed,
+] table[
+    x=averaging_count,
+    y=correlation_first_bit,
+] {\messagerecoverydata};
+\end{axis}
+\end{tikzpicture}
+\caption{Pearson correlation.}
+\label{fig:message_recovery_correlation}
+\end{subfigure}
+
+\caption{Message bit recovery accuracy as the number of averaged traces increases. The blue solid curves use the complete byte interval, whereas the orange dashed curves use only the target first bit interval. Results are aggregated over ML-KEM-512, ML-KEM-768, and ML-KEM-1024.}
+\label{fig:message_recovery_accuracy}
+\end{figure*}

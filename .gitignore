@@ -1,0 +1,51 @@
+# IDE and local tooling
+**/.idea/
+**/.vscode/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.resolved_sources/
+**/__pycache__/
+**/tmp/
+**/.venv/
+**/venv/
+*.py[cod]
+
+# Raw side-channel datasets and acquisition output
+**/Datasets/
+**/ToyDataset/
+**/Trace/
+*.npy
+*.npz
+*.mat
+*.cwtrace
+
+# Native and embedded build products
+**/bin/
+**/bin-host/
+**/elf/
+compile_commands.json
+*.o
+*.obj
+*.d
+*.a
+*.so
+*.dll
+*.exe
+*.elf
+*.hex
+*.map
+*.bin
+
+# Local environment and credentials
+.env
+.env.*
+*.pem
+*.key
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

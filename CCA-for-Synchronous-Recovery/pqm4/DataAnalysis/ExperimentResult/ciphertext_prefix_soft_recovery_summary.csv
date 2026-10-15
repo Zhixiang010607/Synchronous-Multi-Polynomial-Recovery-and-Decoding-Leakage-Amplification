@@ -1,0 +1,19 @@
+parameter_set,construction,method,ciphertext_prefix_length,traces_averaged_per_ciphertext,total_traces_per_key,successful_keys,total_keys,individual_coefficient_accuracy
+Kyber512,Basic codewords,LDA,6,85,510,10,10,1.0
+Kyber512,Basic codewords,Euclidean,6,93,558,2,10,0.996875
+Kyber512,Basic codewords,Correlation,6,100,600,2,10,0.997265625
+Kyber768,Basic codewords,LDA,8,99,792,10,10,1.0
+Kyber768,Basic codewords,Euclidean,8,100,800,5,10,0.9970052083333333
+Kyber768,Basic codewords,Correlation,8,99,792,0,10,0.9829427083333333
+Kyber1024,Basic codewords,LDA,10,98,980,10,10,1.0
+Kyber1024,Basic codewords,Euclidean,10,100,1000,1,10,0.990625
+Kyber1024,Basic codewords,Correlation,10,97,970,0,10,0.98515625
+Kyber512,Longer codewords,LDA,29,15,435,10,10,1.0
+Kyber512,Longer codewords,Euclidean,29,12,348,10,10,1.0
+Kyber512,Longer codewords,Correlation,29,12,348,10,10,1.0
+Kyber768,Longer codewords,LDA,32,13,416,10,10,1.0
+Kyber768,Longer codewords,Euclidean,26,17,442,10,10,1.0
+Kyber768,Longer codewords,Correlation,39,12,468,10,10,1.0
+Kyber1024,Longer codewords,LDA,60,16,960,10,10,1.0
+Kyber1024,Longer codewords,Euclidean,60,11,660,10,10,1.0
+Kyber1024,Longer codewords,Correlation,55,14,770,10,10,1.0

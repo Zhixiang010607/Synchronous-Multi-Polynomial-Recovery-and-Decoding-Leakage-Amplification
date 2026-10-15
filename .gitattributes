@@ -1,0 +1,15 @@
+* text=auto
+
+# This macro is used by the vendored PQClean attributes file. Attribute
+# macros must be defined at the repository root.
+[attr]whitespacestrict whitespace="trailing-space,tab-in-indent,space-before-tab,tabwidth=4"
+
+*.c text eol=lf
+*.h text eol=lf
+*.S text eol=lf
+*.s text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.csv text eol=lf
+*.tex text eol=lf
+Makefile text eol=lf

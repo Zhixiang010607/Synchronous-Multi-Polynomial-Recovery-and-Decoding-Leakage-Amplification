@@ -1,0 +1,27 @@
+\begin{table*}[t]
+\centering
+\caption{Trace requirements and full-key recovery results for the synchronous chosen-ciphertext method using basic and longer codewords.}
+\label{tab:ciphertext_prefix_soft_recovery}
+\renewcommand{\arraystretch}{1.08}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Parameter set}} & \multicolumn{2}{c}{\textbf{LDA}} & \multicolumn{2}{c}{\textbf{Euclidean}} & \multicolumn{2}{c}{\textbf{Correlation}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+& \textbf{Traces} & \textbf{Recovery} & \textbf{Traces} & \textbf{Recovery} & \textbf{Traces} & \textbf{Recovery} \\
+\midrule
+\multicolumn{7}{c}{\textbf{Basic codewords}} \\
+\cmidrule(lr){1-7}
+ML-KEM-512 & $6\times85=510$ & 10/10 (100.00\%) & $6\times93=558$ & 2/10 (99.69\%) & $6\times100=600$ & 2/10 (99.73\%) \\
+ML-KEM-768 & $8\times99=792$ & 10/10 (100.00\%) & $8\times100=800$ & 5/10 (99.70\%) & $8\times99=792$ & 0/10 (98.29\%) \\
+ML-KEM-1024 & $10\times98=980$ & 10/10 (100.00\%) & $10\times100=1000$ & 1/10 (99.06\%) & $10\times97=970$ & 0/10 (98.52\%) \\
+\midrule
+\multicolumn{7}{c}{\textbf{Longer codewords}} \\
+\cmidrule(lr){1-7}
+ML-KEM-512 & $29\times15=435$ & 10/10 (100.00\%) & $29\times12=348$ & 10/10 (100.00\%) & $29\times12=348$ & 10/10 (100.00\%) \\
+ML-KEM-768 & $32\times13=416$ & 10/10 (100.00\%) & $26\times17=442$ & 10/10 (100.00\%) & $39\times12=468$ & 10/10 (100.00\%) \\
+ML-KEM-1024 & $60\times16=960$ & 10/10 (100.00\%) & $60\times11=660$ & 10/10 (100.00\%) & $55\times14=770$ & 10/10 (100.00\%) \\
+\bottomrule
+\end{tabular*}
+\end{table*}

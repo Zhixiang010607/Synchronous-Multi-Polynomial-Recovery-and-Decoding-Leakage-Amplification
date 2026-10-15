@@ -1,0 +1,1358 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chosen-Ciphertext Codebooks #001</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-soft: #eef3f9;
+  --text: #172033;
+  --muted: #657188;
+  --border: #d8e0eb;
+  --accent: #2157c8;
+  --accent-soft: #dce8ff;
+  --one-bg: #2157c8;
+  --one-text: #ffffff;
+  --zero-bg: #e7edf5;
+  --zero-text: #344055;
+  --success: #17704a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101520;
+    --surface: #171e2b;
+    --surface-soft: #202a3a;
+    --text: #edf3ff;
+    --muted: #aab6ca;
+    --border: #334057;
+    --accent: #8eb1ff;
+    --accent-soft: #263a63;
+    --one-bg: #80a7ff;
+    --one-text: #0d1830;
+    --zero-bg: #303b4d;
+    --zero-text: #e1e9f8;
+    --success: #75d6aa;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.45;
+}
+.page { max-width: 1220px; margin: 0 auto; padding: 32px 22px 64px; }
+.hero { margin-bottom: 24px; }
+h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 42px); font-weight: 650; letter-spacing: -0.025em; }
+.subtitle { margin: 0; color: var(--muted); }
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.metric strong { display: block; font-size: 26px; font-weight: 650; }
+.metric span { color: var(--muted); font-size: 13px; }
+.jump-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.jump-list a {
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 7px 11px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.codebook {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin: 18px 0;
+  overflow: hidden;
+}
+.codebook-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--border);
+}
+.codebook h2 { margin: 0 0 4px; font-size: 21px; font-weight: 650; }
+.meta { color: var(--muted); font-size: 13px; }
+.distance { display: flex; gap: 18px; text-align: right; white-space: nowrap; }
+.distance strong { display: block; color: var(--success); font-size: 20px; }
+.distance span { color: var(--muted); font-size: 12px; }
+.content { padding: 18px 22px 22px; }
+.section-label { margin: 0 0 10px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.matrix-wrap, .table-wrap { overflow-x: auto; }
+.matrix { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+.matrix th, .matrix td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.matrix th { width: 76px; color: var(--muted); font-size: 12px; }
+.bits { display: inline-flex; gap: 3px; min-width: max-content; vertical-align: middle; }
+.bit {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 5px;
+  font: 600 12px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.bit-one { background: var(--one-bg); color: var(--one-text); }
+.bit-zero { background: var(--zero-bg); color: var(--zero-text); }
+.legend { color: var(--muted); font-size: 12px; margin: 8px 0 18px; }
+.legend .bit { width: 20px; height: 20px; margin: 0 3px 0 8px; }
+details { border-top: 1px solid var(--border); padding-top: 14px; }
+summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+table.data { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+table.data th, table.data td { border-bottom: 1px solid var(--border); padding: 8px 9px; text-align: right; white-space: nowrap; }
+table.data th { color: var(--muted); background: var(--surface-soft); font-weight: 650; }
+table.data th:first-child, table.data td:first-child { text-align: center; }
+table.data td.pattern { text-align: left; }
+.empty { color: var(--muted); }
+footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
+@media (max-width: 700px) {
+  .page { padding: 22px 14px 44px; }
+  .summary { grid-template-columns: 1fr; }
+  .codebook-head { flex-direction: column; }
+  .distance { text-align: left; }
+  .content, .codebook-head { padding-left: 15px; padding-right: 15px; }
+}
+@media print {
+  body { background: #fff; }
+  .page { max-width: none; padding: 0; }
+  .codebook { break-inside: avoid; }
+  details > * { display: block !important; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="hero">
+<h1>Chosen-Ciphertext Codebooks <span class="run-number">#001</span></h1>
+<p class="subtitle">Human-readable companion to <code>chosen_ciphertext_codebooks_001.csv</code></p>
+</header>
+<section class="summary" aria-label="Run summary">
+<div class="metric"><strong>115</strong><span>chosen ciphertexts</span></div>
+<div class="metric"><strong>6</strong><span>codebooks</span></div>
+<div class="metric"><strong>3</strong><span>Kyber parameter sets</span></div>
+</section>
+<nav class="jump-list" aria-label="Codebook sections">
+<a href="#kyber512-original">Kyber512 &middot; original</a>
+<a href="#kyber512-zero_tail">Kyber512 &middot; zero-tail</a>
+<a href="#kyber768-original">Kyber768 &middot; original</a>
+<a href="#kyber768-zero_tail">Kyber768 &middot; zero-tail</a>
+<a href="#kyber1024-original">Kyber1024 &middot; original</a>
+<a href="#kyber1024-zero_tail">Kyber1024 &middot; zero-tail</a>
+</nav>
+<section class="codebook" id="kyber512-original">
+<header class="codebook-head">
+<div>
+<h2>Kyber512 &middot; Original construction</h2>
+<div class="meta">15 ciphertexts &middot; pre-compression integers &middot; seed 20260913</div>
+</div>
+<div class="distance">
+<div><strong>7</strong><span>minimum distance</span></div>
+<div><strong>3</strong><span>correctable bits</span></div>
+</div>
+</header>
+<div class="content">
+<p class="section-label">Codeword for each secret value</p>
+<div class="matrix-wrap"><table class="matrix"><tbody>
+<tr><th scope="row">s = -3</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-one" aria-label="bit 15: 1">1</span></span></td></tr>
+<tr><th scope="row">s = -2</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = -1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 0</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 1</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 2</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 3</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-one" aria-label="bit 15: 1">1</span></span></td></tr>
+</tbody></table></div>
+<p class="legend"><span class="bit bit-zero">0</span>message bit 0 <span class="bit bit-one">1</span>message bit 1</p>
+<details><summary>Show all 15 ciphertext values</summary>
+<div class="table-wrap"><table class="data">
+<thead><tr><th>#</th><th>u source</th><th>v source</th><th>u decompressed</th><th>v decompressed</th><th>v tail</th><th>Target pattern</th></tr></thead><tbody>
+<tr>
+<td>1</td>
+<td>229</td>
+<td>2376</td>
+<td>228</td>
+<td>2289</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>2</td>
+<td>2508</td>
+<td>1105</td>
+<td>2507</td>
+<td>1040</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>3</td>
+<td>1458</td>
+<td>441</td>
+<td>1456</td>
+<td>416</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>4</td>
+<td>1899</td>
+<td>222</td>
+<td>1899</td>
+<td>208</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>5</td>
+<td>2004</td>
+<td>2020</td>
+<td>2003</td>
+<td>2081</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>6</td>
+<td>1592</td>
+<td>1906</td>
+<td>1593</td>
+<td>1873</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>7</td>
+<td>745</td>
+<td>778</td>
+<td>744</td>
+<td>832</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>8</td>
+<td>2201</td>
+<td>3228</td>
+<td>2201</td>
+<td>0</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>9</td>
+<td>2309</td>
+<td>643</td>
+<td>2308</td>
+<td>624</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>10</td>
+<td>2272</td>
+<td>2531</td>
+<td>2272</td>
+<td>2497</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>11</td>
+<td>2790</td>
+<td>1696</td>
+<td>2789</td>
+<td>1665</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>12</td>
+<td>265</td>
+<td>575</td>
+<td>267</td>
+<td>624</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>13</td>
+<td>2179</td>
+<td>1700</td>
+<td>2178</td>
+<td>1665</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>14</td>
+<td>2549</td>
+<td>2281</td>
+<td>2549</td>
+<td>2289</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>15</td>
+<td>306</td>
+<td>3271</td>
+<td>306</td>
+<td>0</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+</tbody></table></div></details>
+</div></section>
+<section class="codebook" id="kyber512-zero_tail">
+<header class="codebook-head">
+<div>
+<h2>Kyber512 &middot; Zero-tail construction</h2>
+<div class="meta">30 ciphertexts &middot; compressed input codes &middot; seed 20260916</div>
+</div>
+<div class="distance">
+<div><strong>5</strong><span>minimum distance</span></div>
+<div><strong>2</strong><span>correctable bits</span></div>
+</div>
+</header>
+<div class="content">
+<p class="section-label">Codeword for each secret value</p>
+<div class="matrix-wrap"><table class="matrix"><tbody>
+<tr><th scope="row">s = -3</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-one" aria-label="bit 15: 1">1</span><span class="bit bit-zero" aria-label="bit 16: 0">0</span><span class="bit bit-one" aria-label="bit 17: 1">1</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-zero" aria-label="bit 19: 0">0</span><span class="bit bit-one" aria-label="bit 20: 1">1</span><span class="bit bit-zero" aria-label="bit 21: 0">0</span><span class="bit bit-one" aria-label="bit 22: 1">1</span><span class="bit bit-zero" aria-label="bit 23: 0">0</span><span class="bit bit-one" aria-label="bit 24: 1">1</span><span class="bit bit-one" aria-label="bit 25: 1">1</span><span class="bit bit-zero" aria-label="bit 26: 0">0</span><span class="bit bit-one" aria-label="bit 27: 1">1</span><span class="bit bit-zero" aria-label="bit 28: 0">0</span><span class="bit bit-one" aria-label="bit 29: 1">1</span><span class="bit bit-zero" aria-label="bit 30: 0">0</span></span></td></tr>
+<tr><th scope="row">s = -2</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-one" aria-label="bit 15: 1">1</span><span class="bit bit-zero" aria-label="bit 16: 0">0</span><span class="bit bit-one" aria-label="bit 17: 1">1</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-one" aria-label="bit 20: 1">1</span><span class="bit bit-zero" aria-label="bit 21: 0">0</span><span class="bit bit-one" aria-label="bit 22: 1">1</span><span class="bit bit-zero" aria-label="bit 23: 0">0</span><span class="bit bit-one" aria-label="bit 24: 1">1</span><span class="bit bit-zero" aria-label="bit 25: 0">0</span><span class="bit bit-zero" aria-label="bit 26: 0">0</span><span class="bit bit-one" aria-label="bit 27: 1">1</span><span class="bit bit-zero" aria-label="bit 28: 0">0</span><span class="bit bit-one" aria-label="bit 29: 1">1</span><span class="bit bit-zero" aria-label="bit 30: 0">0</span></span></td></tr>
+<tr><th scope="row">s = -1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-one" aria-label="bit 15: 1">1</span><span class="bit bit-zero" aria-label="bit 16: 0">0</span><span class="bit bit-one" aria-label="bit 17: 1">1</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span><span class="bit bit-zero" aria-label="bit 21: 0">0</span><span class="bit bit-one" aria-label="bit 22: 1">1</span><span class="bit bit-zero" aria-label="bit 23: 0">0</span><span class="bit bit-one" aria-label="bit 24: 1">1</span><span class="bit bit-zero" aria-label="bit 25: 0">0</span><span class="bit bit-one" aria-label="bit 26: 1">1</span><span class="bit bit-one" aria-label="bit 27: 1">1</span><span class="bit bit-zero" aria-label="bit 28: 0">0</span><span class="bit bit-one" aria-label="bit 29: 1">1</span><span class="bit bit-zero" aria-label="bit 30: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 0</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-zero" aria-label="bit 16: 0">0</span><span class="bit bit-one" aria-label="bit 17: 1">1</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span><span class="bit bit-one" aria-label="bit 21: 1">1</span><span class="bit bit-one" aria-label="bit 22: 1">1</span><span class="bit bit-zero" aria-label="bit 23: 0">0</span><span class="bit bit-one" aria-label="bit 24: 1">1</span><span class="bit bit-zero" aria-label="bit 25: 0">0</span><span class="bit bit-one" aria-label="bit 26: 1">1</span><span class="bit bit-zero" aria-label="bit 27: 0">0</span><span class="bit bit-zero" aria-label="bit 28: 0">0</span><span class="bit bit-one" aria-label="bit 29: 1">1</span><span class="bit bit-zero" aria-label="bit 30: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-one" aria-label="bit 17: 1">1</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span><span class="bit bit-one" aria-label="bit 21: 1">1</span><span class="bit bit-zero" aria-label="bit 22: 0">0</span><span class="bit bit-zero" aria-label="bit 23: 0">0</span><span class="bit bit-one" aria-label="bit 24: 1">1</span><span class="bit bit-zero" aria-label="bit 25: 0">0</span><span class="bit bit-one" aria-label="bit 26: 1">1</span><span class="bit bit-zero" aria-label="bit 27: 0">0</span><span class="bit bit-one" aria-label="bit 28: 1">1</span><span class="bit bit-one" aria-label="bit 29: 1">1</span><span class="bit bit-zero" aria-label="bit 30: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 2</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span><span class="bit bit-one" aria-label="bit 21: 1">1</span><span class="bit bit-zero" aria-label="bit 22: 0">0</span><span class="bit bit-one" aria-label="bit 23: 1">1</span><span class="bit bit-one" aria-label="bit 24: 1">1</span><span class="bit bit-zero" aria-label="bit 25: 0">0</span><span class="bit bit-one" aria-label="bit 26: 1">1</span><span class="bit bit-zero" aria-label="bit 27: 0">0</span><span class="bit bit-one" aria-label="bit 28: 1">1</span><span class="bit bit-zero" aria-label="bit 29: 0">0</span><span class="bit bit-zero" aria-label="bit 30: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 3</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-one" aria-label="bit 18: 1">1</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span><span class="bit bit-one" aria-label="bit 21: 1">1</span><span class="bit bit-zero" aria-label="bit 22: 0">0</span><span class="bit bit-one" aria-label="bit 23: 1">1</span><span class="bit bit-zero" aria-label="bit 24: 0">0</span><span class="bit bit-zero" aria-label="bit 25: 0">0</span><span class="bit bit-one" aria-label="bit 26: 1">1</span><span class="bit bit-zero" aria-label="bit 27: 0">0</span><span class="bit bit-one" aria-label="bit 28: 1">1</span><span class="bit bit-zero" aria-label="bit 29: 0">0</span><span class="bit bit-one" aria-label="bit 30: 1">1</span></span></td></tr>
+</tbody></table></div>
+<p class="legend"><span class="bit bit-zero">0</span>message bit 0 <span class="bit bit-one">1</span>message bit 1</p>
+<details><summary>Show all 30 ciphertext values</summary>
+<div class="table-wrap"><table class="data">
+<thead><tr><th>#</th><th>u source</th><th>v source</th><th>u decompressed</th><th>v decompressed</th><th>v tail</th><th>Target pattern</th></tr></thead><tbody>
+<tr>
+<td>1</td>
+<td>75</td>
+<td>1</td>
+<td>244</td>
+<td>208</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>2</td>
+<td>77</td>
+<td>10</td>
+<td>250</td>
+<td>2081</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>3</td>
+<td>80</td>
+<td>3</td>
+<td>260</td>
+<td>624</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>4</td>
+<td>80</td>
+<td>13</td>
+<td>260</td>
+<td>2705</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>5</td>
+<td>77</td>
+<td>6</td>
+<td>250</td>
+<td>1248</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>6</td>
+<td>75</td>
+<td>15</td>
+<td>244</td>
+<td>3121</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>7</td>
+<td>75</td>
+<td>9</td>
+<td>244</td>
+<td>1873</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>8</td>
+<td>77</td>
+<td>2</td>
+<td>250</td>
+<td>416</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>9</td>
+<td>80</td>
+<td>11</td>
+<td>260</td>
+<td>2289</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>10</td>
+<td>80</td>
+<td>5</td>
+<td>260</td>
+<td>1040</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>11</td>
+<td>77</td>
+<td>14</td>
+<td>250</td>
+<td>2913</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>12</td>
+<td>75</td>
+<td>7</td>
+<td>244</td>
+<td>1456</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>13</td>
+<td>74</td>
+<td>1</td>
+<td>241</td>
+<td>208</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>14</td>
+<td>76</td>
+<td>10</td>
+<td>247</td>
+<td>2081</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>15</td>
+<td>79</td>
+<td>3</td>
+<td>257</td>
+<td>624</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>16</td>
+<td>79</td>
+<td>13</td>
+<td>257</td>
+<td>2705</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>17</td>
+<td>76</td>
+<td>6</td>
+<td>247</td>
+<td>1248</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>18</td>
+<td>74</td>
+<td>15</td>
+<td>241</td>
+<td>3121</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>19</td>
+<td>74</td>
+<td>9</td>
+<td>241</td>
+<td>1873</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>20</td>
+<td>76</td>
+<td>2</td>
+<td>247</td>
+<td>416</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>21</td>
+<td>79</td>
+<td>11</td>
+<td>257</td>
+<td>2289</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>22</td>
+<td>79</td>
+<td>5</td>
+<td>257</td>
+<td>1040</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>23</td>
+<td>76</td>
+<td>14</td>
+<td>247</td>
+<td>2913</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>24</td>
+<td>74</td>
+<td>7</td>
+<td>241</td>
+<td>1456</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>25</td>
+<td>76</td>
+<td>1</td>
+<td>247</td>
+<td>208</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>26</td>
+<td>75</td>
+<td>10</td>
+<td>244</td>
+<td>2081</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>27</td>
+<td>78</td>
+<td>3</td>
+<td>254</td>
+<td>624</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>28</td>
+<td>78</td>
+<td>13</td>
+<td>254</td>
+<td>2705</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+<tr>
+<td>29</td>
+<td>75</td>
+<td>6</td>
+<td>244</td>
+<td>1248</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span></span></td>
+</tr>
+<tr>
+<td>30</td>
+<td>76</td>
+<td>15</td>
+<td>247</td>
+<td>3121</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span></span></td>
+</tr>
+</tbody></table></div></details>
+</div></section>
+<section class="codebook" id="kyber768-original">
+<header class="codebook-head">
+<div>
+<h2>Kyber768 &middot; Original construction</h2>
+<div class="meta">15 ciphertexts &middot; pre-compression integers &middot; seed 20260913</div>
+</div>
+<div class="distance">
+<div><strong>7</strong><span>minimum distance</span></div>
+<div><strong>3</strong><span>correctable bits</span></div>
+</div>
+</header>
+<div class="content">
+<p class="section-label">Codeword for each secret value</p>
+<div class="matrix-wrap"><table class="matrix"><tbody>
+<tr><th scope="row">s = -2</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = -1</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 0</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 2</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+</tbody></table></div>
+<p class="legend"><span class="bit bit-zero">0</span>message bit 0 <span class="bit bit-one">1</span>message bit 1</p>
+<details><summary>Show all 15 ciphertext values</summary>
+<div class="table-wrap"><table class="data">
+<thead><tr><th>#</th><th>u source</th><th>v source</th><th>u decompressed</th><th>v decompressed</th><th>v tail</th><th>Target pattern</th></tr></thead><tbody>
+<tr>
+<td>1</td>
+<td>2959</td>
+<td>2713</td>
+<td>2958</td>
+<td>2705</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>2</td>
+<td>952</td>
+<td>1082</td>
+<td>953</td>
+<td>1040</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>3</td>
+<td>2602</td>
+<td>1721</td>
+<td>2601</td>
+<td>1665</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>4</td>
+<td>968</td>
+<td>3305</td>
+<td>969</td>
+<td>0</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>5</td>
+<td>2643</td>
+<td>287</td>
+<td>2643</td>
+<td>208</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>6</td>
+<td>1574</td>
+<td>2986</td>
+<td>1573</td>
+<td>2913</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>7</td>
+<td>2132</td>
+<td>320</td>
+<td>2133</td>
+<td>416</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>8</td>
+<td>2601</td>
+<td>1780</td>
+<td>2601</td>
+<td>1873</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>9</td>
+<td>1532</td>
+<td>1416</td>
+<td>1531</td>
+<td>1456</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>10</td>
+<td>942</td>
+<td>2060</td>
+<td>943</td>
+<td>2081</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>11</td>
+<td>2796</td>
+<td>908</td>
+<td>2796</td>
+<td>832</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>12</td>
+<td>1482</td>
+<td>2792</td>
+<td>1482</td>
+<td>2705</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>13</td>
+<td>2317</td>
+<td>2640</td>
+<td>2318</td>
+<td>2705</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>14</td>
+<td>382</td>
+<td>445</td>
+<td>384</td>
+<td>416</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>15</td>
+<td>127</td>
+<td>37</td>
+<td>127</td>
+<td>0</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+</tbody></table></div></details>
+</div></section>
+<section class="codebook" id="kyber768-zero_tail">
+<header class="codebook-head">
+<div>
+<h2>Kyber768 &middot; Zero-tail construction</h2>
+<div class="meta">20 ciphertexts &middot; compressed input codes &middot; seed 20260914</div>
+</div>
+<div class="distance">
+<div><strong>5</strong><span>minimum distance</span></div>
+<div><strong>2</strong><span>correctable bits</span></div>
+</div>
+</header>
+<div class="content">
+<p class="section-label">Codeword for each secret value</p>
+<div class="matrix-wrap"><table class="matrix"><tbody>
+<tr><th scope="row">s = -2</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-one" aria-label="bit 17: 1">1</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span></span></td></tr>
+<tr><th scope="row">s = -1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 0</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-one" aria-label="bit 18: 1">1</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-one" aria-label="bit 15: 1">1</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-one" aria-label="bit 18: 1">1</span><span class="bit bit-zero" aria-label="bit 19: 0">0</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 2</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-one" aria-label="bit 15: 1">1</span><span class="bit bit-zero" aria-label="bit 16: 0">0</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-one" aria-label="bit 18: 1">1</span><span class="bit bit-zero" aria-label="bit 19: 0">0</span><span class="bit bit-one" aria-label="bit 20: 1">1</span></span></td></tr>
+</tbody></table></div>
+<p class="legend"><span class="bit bit-zero">0</span>message bit 0 <span class="bit bit-one">1</span>message bit 1</p>
+<details><summary>Show all 20 ciphertext values</summary>
+<div class="table-wrap"><table class="data">
+<thead><tr><th>#</th><th>u source</th><th>v source</th><th>u decompressed</th><th>v decompressed</th><th>v tail</th><th>Target pattern</th></tr></thead><tbody>
+<tr>
+<td>1</td>
+<td>86</td>
+<td>2</td>
+<td>280</td>
+<td>416</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>2</td>
+<td>106</td>
+<td>11</td>
+<td>345</td>
+<td>2289</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>3</td>
+<td>106</td>
+<td>5</td>
+<td>345</td>
+<td>1040</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>4</td>
+<td>86</td>
+<td>14</td>
+<td>280</td>
+<td>2913</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>5</td>
+<td>85</td>
+<td>10</td>
+<td>276</td>
+<td>2081</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>6</td>
+<td>106</td>
+<td>3</td>
+<td>345</td>
+<td>624</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>7</td>
+<td>106</td>
+<td>13</td>
+<td>345</td>
+<td>2705</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>8</td>
+<td>85</td>
+<td>6</td>
+<td>276</td>
+<td>1248</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>9</td>
+<td>85</td>
+<td>2</td>
+<td>276</td>
+<td>416</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>10</td>
+<td>107</td>
+<td>11</td>
+<td>348</td>
+<td>2289</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>11</td>
+<td>107</td>
+<td>5</td>
+<td>348</td>
+<td>1040</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>12</td>
+<td>85</td>
+<td>14</td>
+<td>276</td>
+<td>2913</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>13</td>
+<td>86</td>
+<td>10</td>
+<td>280</td>
+<td>2081</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>14</td>
+<td>107</td>
+<td>3</td>
+<td>348</td>
+<td>624</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>15</td>
+<td>107</td>
+<td>13</td>
+<td>348</td>
+<td>2705</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>16</td>
+<td>86</td>
+<td>6</td>
+<td>280</td>
+<td>1248</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>17</td>
+<td>87</td>
+<td>2</td>
+<td>283</td>
+<td>416</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>18</td>
+<td>105</td>
+<td>11</td>
+<td>341</td>
+<td>2289</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>19</td>
+<td>105</td>
+<td>5</td>
+<td>341</td>
+<td>1040</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>20</td>
+<td>87</td>
+<td>14</td>
+<td>283</td>
+<td>2913</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+</tbody></table></div></details>
+</div></section>
+<section class="codebook" id="kyber1024-original">
+<header class="codebook-head">
+<div>
+<h2>Kyber1024 &middot; Original construction</h2>
+<div class="meta">15 ciphertexts &middot; pre-compression integers &middot; seed 20260913</div>
+</div>
+<div class="distance">
+<div><strong>7</strong><span>minimum distance</span></div>
+<div><strong>3</strong><span>correctable bits</span></div>
+</div>
+</header>
+<div class="content">
+<p class="section-label">Codeword for each secret value</p>
+<div class="matrix-wrap"><table class="matrix"><tbody>
+<tr><th scope="row">s = -2</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = -1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-one" aria-label="bit 15: 1">1</span></span></td></tr>
+<tr><th scope="row">s = 0</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-one" aria-label="bit 15: 1">1</span></span></td></tr>
+<tr><th scope="row">s = 2</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span></span></td></tr>
+</tbody></table></div>
+<p class="legend"><span class="bit bit-zero">0</span>message bit 0 <span class="bit bit-one">1</span>message bit 1</p>
+<details><summary>Show all 15 ciphertext values</summary>
+<div class="table-wrap"><table class="data">
+<thead><tr><th>#</th><th>u source</th><th>v source</th><th>u decompressed</th><th>v decompressed</th><th>v tail</th><th>Target pattern</th></tr></thead><tbody>
+<tr>
+<td>1</td>
+<td>1506</td>
+<td>2258</td>
+<td>1505</td>
+<td>2289</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>2</td>
+<td>2904</td>
+<td>383</td>
+<td>2905</td>
+<td>416</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>3</td>
+<td>975</td>
+<td>180</td>
+<td>975</td>
+<td>208</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>4</td>
+<td>576</td>
+<td>296</td>
+<td>575</td>
+<td>312</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>5</td>
+<td>2121</td>
+<td>1271</td>
+<td>2121</td>
+<td>1248</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>6</td>
+<td>1285</td>
+<td>765</td>
+<td>1286</td>
+<td>728</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>7</td>
+<td>1858</td>
+<td>2718</td>
+<td>1858</td>
+<td>2705</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>8</td>
+<td>2648</td>
+<td>2659</td>
+<td>2648</td>
+<td>2705</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>9</td>
+<td>1941</td>
+<td>1600</td>
+<td>1941</td>
+<td>1560</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>10</td>
+<td>498</td>
+<td>1005</td>
+<td>497</td>
+<td>1040</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>11</td>
+<td>2811</td>
+<td>1000</td>
+<td>2810</td>
+<td>1040</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>12</td>
+<td>2834</td>
+<td>1690</td>
+<td>2833</td>
+<td>1665</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>13</td>
+<td>1167</td>
+<td>1117</td>
+<td>1167</td>
+<td>1144</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>14</td>
+<td>2262</td>
+<td>871</td>
+<td>2263</td>
+<td>832</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>15</td>
+<td>1756</td>
+<td>2873</td>
+<td>1756</td>
+<td>2913</td>
+<td><span class="empty">&mdash;</span></td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+</tbody></table></div></details>
+</div></section>
+<section class="codebook" id="kyber1024-zero_tail">
+<header class="codebook-head">
+<div>
+<h2>Kyber1024 &middot; Zero-tail construction</h2>
+<div class="meta">20 ciphertexts &middot; compressed input codes &middot; seed 20260916</div>
+</div>
+<div class="distance">
+<div><strong>5</strong><span>minimum distance</span></div>
+<div><strong>2</strong><span>correctable bits</span></div>
+</div>
+</header>
+<div class="content">
+<p class="section-label">Codeword for each secret value</p>
+<div class="matrix-wrap"><table class="matrix"><tbody>
+<tr><th scope="row">s = -2</th><td><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-one" aria-label="bit 9: 1">1</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-zero" aria-label="bit 13: 0">0</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-one" aria-label="bit 17: 1">1</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span></span></td></tr>
+<tr><th scope="row">s = -1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-one" aria-label="bit 6: 1">1</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-zero" aria-label="bit 10: 0">0</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-one" aria-label="bit 14: 1">1</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-zero" aria-label="bit 18: 0">0</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 0</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-zero" aria-label="bit 7: 0">0</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-one" aria-label="bit 11: 1">1</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-zero" aria-label="bit 15: 0">0</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-one" aria-label="bit 18: 1">1</span><span class="bit bit-one" aria-label="bit 19: 1">1</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 1</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-one" aria-label="bit 8: 1">1</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-zero" aria-label="bit 12: 0">0</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-one" aria-label="bit 15: 1">1</span><span class="bit bit-one" aria-label="bit 16: 1">1</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-one" aria-label="bit 18: 1">1</span><span class="bit bit-zero" aria-label="bit 19: 0">0</span><span class="bit bit-zero" aria-label="bit 20: 0">0</span></span></td></tr>
+<tr><th scope="row">s = 2</th><td><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span><span class="bit bit-zero" aria-label="bit 6: 0">0</span><span class="bit bit-one" aria-label="bit 7: 1">1</span><span class="bit bit-zero" aria-label="bit 8: 0">0</span><span class="bit bit-zero" aria-label="bit 9: 0">0</span><span class="bit bit-one" aria-label="bit 10: 1">1</span><span class="bit bit-zero" aria-label="bit 11: 0">0</span><span class="bit bit-one" aria-label="bit 12: 1">1</span><span class="bit bit-one" aria-label="bit 13: 1">1</span><span class="bit bit-zero" aria-label="bit 14: 0">0</span><span class="bit bit-one" aria-label="bit 15: 1">1</span><span class="bit bit-zero" aria-label="bit 16: 0">0</span><span class="bit bit-zero" aria-label="bit 17: 0">0</span><span class="bit bit-one" aria-label="bit 18: 1">1</span><span class="bit bit-zero" aria-label="bit 19: 0">0</span><span class="bit bit-one" aria-label="bit 20: 1">1</span></span></td></tr>
+</tbody></table></div>
+<p class="legend"><span class="bit bit-zero">0</span>message bit 0 <span class="bit bit-one">1</span>message bit 1</p>
+<details><summary>Show all 20 ciphertext values</summary>
+<div class="table-wrap"><table class="data">
+<thead><tr><th>#</th><th>u source</th><th>v source</th><th>u decompressed</th><th>v decompressed</th><th>v tail</th><th>Target pattern</th></tr></thead><tbody>
+<tr>
+<td>1</td>
+<td>208</td>
+<td>3</td>
+<td>338</td>
+<td>312</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>2</td>
+<td>213</td>
+<td>22</td>
+<td>346</td>
+<td>2289</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>3</td>
+<td>213</td>
+<td>10</td>
+<td>346</td>
+<td>1040</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>4</td>
+<td>208</td>
+<td>29</td>
+<td>338</td>
+<td>3017</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>5</td>
+<td>208</td>
+<td>19</td>
+<td>338</td>
+<td>1977</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>6</td>
+<td>213</td>
+<td>6</td>
+<td>346</td>
+<td>624</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>7</td>
+<td>213</td>
+<td>26</td>
+<td>346</td>
+<td>2705</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>8</td>
+<td>208</td>
+<td>13</td>
+<td>338</td>
+<td>1352</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>9</td>
+<td>209</td>
+<td>3</td>
+<td>340</td>
+<td>312</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>10</td>
+<td>212</td>
+<td>22</td>
+<td>345</td>
+<td>2289</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>11</td>
+<td>212</td>
+<td>10</td>
+<td>345</td>
+<td>1040</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>12</td>
+<td>209</td>
+<td>29</td>
+<td>340</td>
+<td>3017</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>13</td>
+<td>209</td>
+<td>19</td>
+<td>340</td>
+<td>1977</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>14</td>
+<td>212</td>
+<td>6</td>
+<td>345</td>
+<td>624</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>15</td>
+<td>212</td>
+<td>26</td>
+<td>345</td>
+<td>2705</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>16</td>
+<td>209</td>
+<td>13</td>
+<td>340</td>
+<td>1352</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>17</td>
+<td>207</td>
+<td>3</td>
+<td>336</td>
+<td>312</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>18</td>
+<td>214</td>
+<td>22</td>
+<td>348</td>
+<td>2289</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-one" aria-label="bit 4: 1">1</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+<tr>
+<td>19</td>
+<td>214</td>
+<td>10</td>
+<td>348</td>
+<td>1040</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-one" aria-label="bit 1: 1">1</span><span class="bit bit-one" aria-label="bit 2: 1">1</span><span class="bit bit-one" aria-label="bit 3: 1">1</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-zero" aria-label="bit 5: 0">0</span></span></td>
+</tr>
+<tr>
+<td>20</td>
+<td>207</td>
+<td>29</td>
+<td>336</td>
+<td>3017</td>
+<td>0</td>
+<td class="pattern"><span class="bits"><span class="bit bit-zero" aria-label="bit 1: 0">0</span><span class="bit bit-zero" aria-label="bit 2: 0">0</span><span class="bit bit-zero" aria-label="bit 3: 0">0</span><span class="bit bit-zero" aria-label="bit 4: 0">0</span><span class="bit bit-one" aria-label="bit 5: 1">1</span></span></td>
+</tr>
+</tbody></table></div></details>
+</div></section>
+<footer>All distances are recomputed from the target patterns stored in the CSV.</footer>
+</main>
+</body>
+</html>
+
