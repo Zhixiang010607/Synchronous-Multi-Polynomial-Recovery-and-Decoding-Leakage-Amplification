@@ -40,8 +40,8 @@ tested keys with 2,496, 2,160, and 3,328 traces per key.
   complete-byte key recovery.
 - `pqm4/DataAnalysis/Xu_Method/recover_xu_method.py`: Xu-method evaluation.
 
-Additional setup and data-flow details are provided in `pqm4/README.md` and
-the README files in the individual capture and analysis directories.
+The README files in the individual capture and analysis directories document
+only the commands and inputs needed for those components.
 
 ## Datasets
 
