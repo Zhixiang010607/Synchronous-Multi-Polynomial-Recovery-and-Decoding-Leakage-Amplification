@@ -9,8 +9,8 @@ import numpy as np
 # Existing recovery/evaluation bank.  Do not change: capture metadata and
 # published reproducibility records refer to this exact seed.
 FIXED_SEED = 20260913
-# Independent key bank reserved for Localization template/tuning/validation.
-LOCALIZATION_SEED = 20260917
+# Independent key bank reserved for template, tuning, and validation work.
+VALIDATION_SEED = 20260917
 KEY_COUNT = 10
 COEFFICIENTS_PER_POLYNOMIAL = 256
 
@@ -26,7 +26,7 @@ EXPECTED_DEFAULT_BANK_HASHES = {
     1024: "e7bc61bd243f5fd332555cbd9d248d2c999ac811e678655242d9be3155f1a1f9",
 }
 
-EXPECTED_LOCALIZATION_BANK_HASHES = {
+EXPECTED_VALIDATION_BANK_HASHES = {
     512: "9ae80e8afb7c1b5d5d63ed33703540c5d703673cf1601e28669297fa8c9bbc64",
     768: "0162b08dba146bbcc374305e55d2e26a3a889c6300e5541f839a945ce058412d",
     1024: "ffb7b87ae58efa88e3024495b8bf6e8dc2fa14508515cb64f62a7ceb361ea26a",
@@ -176,16 +176,16 @@ def main() -> None:
             f"kyber{parameter_set}",
             EXPECTED_DEFAULT_BANK_HASHES[parameter_set],
         )
-        localization = write_and_verify(
+        validation = write_and_verify(
             parameter_set,
             settings,
-            LOCALIZATION_SEED,
-            f"kyber{parameter_set}_localization",
-            EXPECTED_LOCALIZATION_BANK_HASHES[parameter_set],
+            VALIDATION_SEED,
+            f"kyber{parameter_set}_validation",
+            EXPECTED_VALIDATION_BANK_HASHES[parameter_set],
         )
-        if np.array_equal(recovery, localization):
+        if np.array_equal(recovery, validation):
             raise RuntimeError(
-                f"Kyber{parameter_set} recovery and localization banks are identical"
+                f"Kyber{parameter_set} recovery and validation banks are identical"
             )
 
 

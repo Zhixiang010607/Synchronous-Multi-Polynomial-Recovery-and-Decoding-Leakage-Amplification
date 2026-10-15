@@ -28,6 +28,10 @@ minimum trace counts for complete recovery of all ten tested keys.
 | ML-KEM-768 | LDA | 32 | 13 | 416 |
 | ML-KEM-1024 | Euclidean distance | 60 | 11 | 660 |
 
+The longer-codeword firmware contains 30, 40, and 61 ciphertexts,
+respectively. The values in the table are the shortest prefixes that attain
+the reported minimum total trace counts.
+
 The complete results are stored under
 `pqm4/DataAnalysis/ExperimentResult/`.
 
@@ -60,7 +64,19 @@ Equivalent targets are provided for ML-KEM-768 and ML-KEM-1024.
 
 ## Datasets
 
-Raw profiling and attack traces are expected under
-`pqm4/DataAnalysis/Datasets/`. They are excluded from Git because of their
-size. The checked-in result summaries allow the reported numbers to be
-inspected without downloading the physical traces.
+Raw profiling and attack traces are expected under the following local
+directories and are excluded from Git because of their size:
+
+```text
+pqm4/DataAnalysis/Datasets/Kyber512Dataset_basic_codewords/
+pqm4/DataAnalysis/Datasets/Kyber768Dataset_basic_codewords/
+pqm4/DataAnalysis/Datasets/Kyber1024Dataset_basic_codewords/
+pqm4/DataAnalysis/Datasets/Kyber512Dataset_longer_codewords/
+pqm4/DataAnalysis/Datasets/Kyber768Dataset_longer_codewords/
+pqm4/DataAnalysis/Datasets/Kyber1024Dataset_longer_codewords/
+```
+
+The deterministic secret-coefficient CSV files used as ground truth are
+included under `pqm4/DataAnalysis/random_secret_key_Kyber*_20/`. The checked-in
+files under `pqm4/DataAnalysis/ExperimentResult/` contain the complete result
+grid and the selected summary reported above.

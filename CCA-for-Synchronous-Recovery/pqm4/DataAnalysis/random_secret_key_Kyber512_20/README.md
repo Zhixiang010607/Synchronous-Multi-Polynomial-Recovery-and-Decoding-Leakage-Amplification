@@ -1,6 +1,6 @@
-# Secret key coefficients for 20 random coins
+# Secret key coefficients for 20 deterministic ML-KEM-512 coins
 
-Each generated workbook stores the complete recovered ML-KEM-512 secret polynomial vector coefficients.
+Each CSV file stores the complete ML-KEM-512 secret polynomial vector coefficients generated from one deterministic coins input.
 Each secret key has KYBER_K * KYBER_N = 2 * 256 = 512 coefficients.
 
 EXPORT_FIXED_SEED = 1

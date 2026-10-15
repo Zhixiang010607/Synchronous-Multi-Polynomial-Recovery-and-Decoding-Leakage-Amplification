@@ -1,10 +1,9 @@
 # Kyber512/768/1024 profiling capture
 
 This independent capture produces nine resumable profiling classes under
-`pqm4/Trace/profiling/kyber{512,768,1024}/` for each selected parameter set.
-Every trace executes a complete `crypto_kem_dec`, matching the mkm4
-recorded-profiling firmware. PA12 still marks only the internal `poly_tomsg`
-region.
+`pqm4/Trace/Profiling/kyber{512,768,1024}/` for each selected parameter set.
+Every trace executes a complete `crypto_kem_dec` using the profiling firmware
+in this directory. PA12 marks only the internal `poly_tomsg` region.
 
 `byte_patterns/` contains nine classes. The processing-order pattern is
 repeated in every one of the 32 message bytes:
@@ -50,4 +49,4 @@ python capture_kyber512_profiling_zero_0_200.py
 
 Its default output is isolated under
 `Trace/profiling_zero_0_200/kyber512/`, so it cannot overwrite or resume from
-the original `Trace/profiling/kyber512/` acquisition.
+the original `Trace/Profiling/kyber512/` acquisition.

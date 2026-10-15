@@ -26,7 +26,7 @@
 #define RESPONSE_OUT_OF_RANGE  ((uint8_t)0x02)
 #define RESPONSE_CRYPTO_ERROR  ((uint8_t)0x03)
 
-#ifdef LOCALIZATION_KEY_BANK
+#ifdef VALIDATION_KEY_BANK
 #define PROTOCOL_VERSION 4U
 #define INFO_RESPONSE_BYTES 29U
 #define FIXED_KEY_SEED UINT64_C(20260917)
@@ -310,7 +310,7 @@ static void handle_info(void)
     response[11] = (uint8_t)KYBER_Q;
     response[12] = (uint8_t)(KYBER_Q >> 8);
     write_u64_le(response + 13, CIPHERTEXT_SELECTION_SEED);
-#ifdef LOCALIZATION_KEY_BANK
+#ifdef VALIDATION_KEY_BANK
     write_u64_le(response + 21, FIXED_KEY_SEED);
 #endif
     send_USART_bytes(response, INFO_RESPONSE_BYTES);

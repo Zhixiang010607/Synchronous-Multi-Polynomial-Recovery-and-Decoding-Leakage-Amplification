@@ -34,7 +34,7 @@ PATTERN_PAIRS = {
 BLOCK_SIZE = 100
 
 # Shared limits used for the direct comparison with the synchronous
-# construction generated in Novel-Chosen-Ciphertext-Attack.
+# construction in the synchronous-recovery artifact.
 COMPARISON_TEMPLATE_YLIM = (-0.03, 0.055)
 COMPARISON_DIFFERENCE_YLIM = (-0.02, 0.02)
 

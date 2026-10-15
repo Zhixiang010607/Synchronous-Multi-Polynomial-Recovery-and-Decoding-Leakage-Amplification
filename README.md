@@ -20,15 +20,19 @@ side-channel-assisted chosen-ciphertext attacks on ML-KEM.
   traces per key for the three ML-KEM parameter sets.
 
 Both projects include the relevant STM32F4 firmware, ChipWhisperer acquisition
-scripts, chosen-ciphertext generation code, analysis scripts, and compact
-result summaries. They are based on the pqm4 and PQClean implementations.
+scripts, chosen-ciphertext generation code, analysis scripts, deterministic
+secret-coefficient fixtures or generators, and compact result summaries. They
+are based on the pqm4 and PQClean implementations.
 
 ## Datasets
 
-Raw power traces and other large acquisition files are intentionally excluded
-from Git because of their size. The expected local dataset locations are
-documented in each project. Generated CSV, SVG, and LaTeX summaries needed to
-inspect the reported results are retained.
+Raw power traces, profiling models, and other large NumPy acquisition files are
+intentionally excluded from Git because of their size. The analysis scripts
+retain their exact expected local paths, which are documented in each project.
+The repository includes the synchronous project's deterministic
+secret-coefficient CSV files, the message-decoding project's deterministic key
+generator, its chosen-ciphertext CSV, and the CSV, SVG, and LaTeX result
+summaries used to inspect the reported results.
 
 ## Hardware and software
 

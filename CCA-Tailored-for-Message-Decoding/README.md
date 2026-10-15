@@ -45,7 +45,11 @@ only the commands and inputs needed for those components.
 
 ## Datasets
 
-Raw power traces are stored locally under the dataset locations expected by
-the analysis scripts. They are excluded from Git because of their size.
-Compact CSV, SVG, and LaTeX outputs used to inspect the reported results are
-included.
+Raw power traces are expected under `pqm4/Trace/`. Generated profiling-model
+NPZ files are expected under `pqm4/DataAnalysis/Profiling/results/`. These
+NumPy files are excluded from Git because of their size. Deterministic
+secret-coefficient fixtures can be regenerated with
+`pqm4/test_random_generated_secret_key/generate_test_secret_keys.py`; the
+generated NPY files are also excluded. The chosen-ciphertext CSV and the
+compact CSV, SVG, and LaTeX result outputs used to inspect the reported results
+are included.

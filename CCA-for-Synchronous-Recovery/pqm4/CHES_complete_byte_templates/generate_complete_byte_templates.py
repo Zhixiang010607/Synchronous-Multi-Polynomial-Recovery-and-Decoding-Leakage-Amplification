@@ -3,7 +3,7 @@
 The two classes are profiling traces for messages whose bytes are
 ``00000000`` and ``11111111``.  Byte b=11 is shown with the same layout and
 vertical scales as the tailored-for-decoding figures in
-the Localization project.
+the tailored message-decoding artifact.
 """
 
 from __future__ import annotations

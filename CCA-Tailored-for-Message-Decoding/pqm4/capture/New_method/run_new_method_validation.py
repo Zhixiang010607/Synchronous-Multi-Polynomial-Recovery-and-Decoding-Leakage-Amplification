@@ -22,7 +22,7 @@ def main() -> int:
         and DATASET_SUFFIX[1:].isdigit()
         and int(DATASET_SUFFIX[1:]) >= 1
     ):
-        raise ValueError('DATASET_SUFFIX must look like "_1", "_2", or "_3"')
+        raise ValueError('DATASET_SUFFIX must look like "_1", "_2", and so on')
     for position, script in enumerate(CAPTURE_SCRIPTS, start=1):
         if not script.is_file():
             raise FileNotFoundError(script)

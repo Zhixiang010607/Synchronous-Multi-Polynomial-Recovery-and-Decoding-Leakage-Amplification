@@ -31,13 +31,13 @@ CAPTURE_LDFLAGS := --static -Tldscripts/stm32f405x6.ld -nostartfiles \
                    -Wl,--start-group -lc -lgcc -lnosys -lm \
                    -lopencm3_stm32f4 -Wl,--end-group
 CAPTURE_RESOLVED_ROOT := .resolved_sources
-CAPTURE_LINK_MATERIALIZER := message_ground_truth_validation/materialize_link_stubs.py
+CAPTURE_LINK_MATERIALIZER := tools/materialize_link_stubs.py
 CAPTURE_SOURCE_NAMES_C := $(notdir $(wildcard crypto_kem/ml-kem-768/m4fspeed/*.c))
 CAPTURE_SOURCE_NAMES_S := $(notdir $(wildcard crypto_kem/ml-kem-768/m4fspeed/*.S))
 
 NEW_METHOD_TARGETS := new-method-512 new-method-768 new-method-1024
-NEW_METHOD_HEXES := $(addprefix capture/new_method/bin/firmware_kyber,$(addsuffix _new_method.hex,$(subst new-method-,,$(NEW_METHOD_TARGETS))))
-NEWMETHOD_LOCALIZATION_TARGETS := newmethod-localization-512 newmethod-localization-768 newmethod-localization-1024
+NEW_METHOD_HEXES := $(addprefix capture/New_method/bin/firmware_kyber,$(addsuffix _new_method.hex,$(subst new-method-,,$(NEW_METHOD_TARGETS))))
+NEWMETHOD_VALIDATION_TARGETS := newmethod-validation-512 newmethod-validation-768 newmethod-validation-1024
 XU_METHOD_TARGETS := xu-method-512 xu-method-768 xu-method-1024
 RAVI_METHOD_TARGETS := ravi-method-512 ravi-method-768 ravi-method-1024
 PROFILING_TARGETS := profiling-512 profiling-768 profiling-1024
@@ -55,15 +55,19 @@ PROGRAMS := $(addprefix $(BUILD_DIR)/,$(addsuffix .exe,$(GENERATORS)))
 CSV_HEADER := scheme,construction,source_value_type,ciphertext_index,u_source,v_source,u_decompressed,v_decompressed,v_tail_decompressed,secret_values,target_pattern,selection_seed
 
 .PHONY: help run-chosen-ciphertext-generators clean-chosen-ciphertext-generators generate-random-test-secret-keys FORCE_CAPTURE_SOURCES \
-        $(NEW_METHOD_TARGETS) clean-new-method $(NEWMETHOD_LOCALIZATION_TARGETS) clean-newmethod-localization $(XU_METHOD_TARGETS) clean-xu-method \
+        $(NEW_METHOD_TARGETS) clean-new-method $(NEWMETHOD_VALIDATION_TARGETS) clean-newmethod-validation $(XU_METHOD_TARGETS) clean-xu-method \
         $(RAVI_METHOD_TARGETS) clean-ravi-method $(PROFILING_TARGETS) profiling-512-zero-0-200 clean-profiling
 
 FORCE_CAPTURE_SOURCES:
 
-$(CAPTURE_RESOLVED_ROOT)/ml-kem-%/m4fspeed/.materialized: $(CAPTURE_LINK_MATERIALIZER) FORCE_CAPTURE_SOURCES
+define MATERIALIZE_CAPTURE_SOURCE
+$(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/.materialized: $(CAPTURE_LINK_MATERIALIZER) FORCE_CAPTURE_SOURCES
 	"$(KYBER_PYTHON)" "$(CAPTURE_LINK_MATERIALIZER)" \
-		--source "crypto_kem/ml-kem-$*/m4fspeed" \
-		--output "$(CAPTURE_RESOLVED_ROOT)/ml-kem-$*/m4fspeed"
+		--source "crypto_kem/ml-kem-$1/m4fspeed" \
+		--output "$(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed"
+endef
+
+$(foreach level,512 768 1024,$(eval $(call MATERIALIZE_CAPTURE_SOURCE,$(level))))
 
 help:
 	@echo No default action is performed.
@@ -71,58 +75,58 @@ help:
 	@echo Clean: make clean-chosen-ciphertext-generators
 	@echo Keys:  make generate-random-test-secret-keys
 	@echo Capture: make new-method-512 / new-method-768 / new-method-1024
-	@echo Localization: make newmethod-localization-512 / newmethod-localization-768 / newmethod-localization-1024
+	@echo Validation: make newmethod-validation-512 / newmethod-validation-768 / newmethod-validation-1024
 	@echo Xu:     make xu-method-512 / xu-method-768 / xu-method-1024
 	@echo Ravi:   make ravi-method-512 / ravi-method-768 / ravi-method-1024
 	@echo Profile: make profiling-512 / profiling-768 / profiling-1024
 	@echo Profile candidate: make profiling-512-zero-0-200
 	@echo Clean:  make clean-new-method / clean-xu-method / clean-ravi-method
 
-new-method-512: capture/New_method
-new-method-768: capture/New_method
-new-method-1024: capture/New_method
+new-method-512: capture/New_method/bin/firmware_kyber512_new_method.hex
+new-method-768: capture/New_method/bin/firmware_kyber768_new_method.hex
+new-method-1024: capture/New_method/bin/firmware_kyber1024_new_method.hex
 
 define BUILD_NEW_METHOD
-capture/new_method/elf/firmware_kyber$1_new_method.elf: capture/new_method/firmware_kyber$1_new_method.c $(OPENCM3_LIB) $(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/.materialized
-	@if not exist "capture\\new_method\\bin" mkdir "capture\\new_method\\bin"
-	@if not exist "capture\\new_method\\elf" mkdir "capture\\new_method\\elf"
+capture/New_method/elf/firmware_kyber$1_new_method.elf: capture/New_method/firmware_kyber$1_new_method.c $(OPENCM3_LIB) $(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/.materialized
+	@if not exist "capture\\New_method\\bin" mkdir "capture\\New_method\\bin"
+	@if not exist "capture\\New_method\\elf" mkdir "capture\\New_method\\elf"
 	"$(ARM_CC)" -o "$$@" $(CAPTURE_CFLAGS) -I$(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed \
 		"$$<" common/hal-stm32f4.c mupq/common/fips202.c mupq/common/keccakf1600.c \
 		common/randombytes.c $(addprefix $(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/,$(CAPTURE_SOURCE_NAMES_C)) \
 		$(addprefix $(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/,$(CAPTURE_SOURCE_NAMES_S)) $(CAPTURE_LDFLAGS)
 
-capture/new_method/bin/firmware_kyber$1_new_method.hex: capture/new_method/elf/firmware_kyber$1_new_method.elf
+capture/New_method/bin/firmware_kyber$1_new_method.hex: capture/New_method/elf/firmware_kyber$1_new_method.elf
 	"$(ARM_OBJCOPY)" -O ihex "$$<" "$$@"
 endef
 
 $(foreach level,512 768 1024,$(eval $(call BUILD_NEW_METHOD,$(level))))
 
 clean-new-method:
-	@if exist "capture\\new_method\\bin" rmdir /S /Q "capture\\new_method\\bin"
-	@if exist "capture\\new_method\\elf" rmdir /S /Q "capture\\new_method\\elf"
+	@if exist "capture\\New_method\\bin" rmdir /S /Q "capture\\New_method\\bin"
+	@if exist "capture\\New_method\\elf" rmdir /S /Q "capture\\New_method\\elf"
 
-newmethod-localization-512: capture/Localization/new_method/bin/firmware_kyber512_newmethod_localization.hex
-newmethod-localization-768: capture/Localization/new_method/bin/firmware_kyber768_newmethod_localization.hex
-newmethod-localization-1024: capture/Localization/new_method/bin/firmware_kyber1024_newmethod_localization.hex
+newmethod-validation-512: capture/Validation/new_method/bin/firmware_kyber512_newmethod_validation.hex
+newmethod-validation-768: capture/Validation/new_method/bin/firmware_kyber768_newmethod_validation.hex
+newmethod-validation-1024: capture/Validation/new_method/bin/firmware_kyber1024_newmethod_validation.hex
 
-define BUILD_NEWMETHOD_LOCALIZATION
-capture/Localization/new_method/elf/firmware_kyber$1_newmethod_localization.elf: capture/new_method/firmware_kyber$1_new_method.c $(OPENCM3_LIB) $(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/.materialized
-	@if not exist "capture\\Localization\\new_method\\bin" mkdir "capture\\Localization\\new_method\\bin"
-	@if not exist "capture\\Localization\\new_method\\elf" mkdir "capture\\Localization\\new_method\\elf"
-	"$(ARM_CC)" -o "$$@" $(CAPTURE_CFLAGS) -DLOCALIZATION_KEY_BANK -I$(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed \
+define BUILD_NEWMETHOD_VALIDATION
+capture/Validation/new_method/elf/firmware_kyber$1_newmethod_validation.elf: capture/New_method/firmware_kyber$1_new_method.c $(OPENCM3_LIB) $(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/.materialized
+	@if not exist "capture\\Validation\\new_method\\bin" mkdir "capture\\Validation\\new_method\\bin"
+	@if not exist "capture\\Validation\\new_method\\elf" mkdir "capture\\Validation\\new_method\\elf"
+	"$(ARM_CC)" -o "$$@" $(CAPTURE_CFLAGS) -DVALIDATION_KEY_BANK -I$(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed \
 		"$$<" common/hal-stm32f4.c mupq/common/fips202.c mupq/common/keccakf1600.c \
 		common/randombytes.c $(addprefix $(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/,$(CAPTURE_SOURCE_NAMES_C)) \
 		$(addprefix $(CAPTURE_RESOLVED_ROOT)/ml-kem-$1/m4fspeed/,$(CAPTURE_SOURCE_NAMES_S)) $(CAPTURE_LDFLAGS)
 
-capture/Localization/new_method/bin/firmware_kyber$1_newmethod_localization.hex: capture/Localization/new_method/elf/firmware_kyber$1_newmethod_localization.elf
+capture/Validation/new_method/bin/firmware_kyber$1_newmethod_validation.hex: capture/Validation/new_method/elf/firmware_kyber$1_newmethod_validation.elf
 	"$(ARM_OBJCOPY)" -O ihex "$$<" "$$@"
 endef
 
-$(foreach level,512 768 1024,$(eval $(call BUILD_NEWMETHOD_LOCALIZATION,$(level))))
+$(foreach level,512 768 1024,$(eval $(call BUILD_NEWMETHOD_VALIDATION,$(level))))
 
-clean-newmethod-localization:
-	@if exist "capture\\Localization\\new_method\\bin" rmdir /S /Q "capture\\Localization\\new_method\\bin"
-	@if exist "capture\\Localization\\new_method\\elf" rmdir /S /Q "capture\\Localization\\new_method\\elf"
+clean-newmethod-validation:
+	@if exist "capture\\Validation\\new_method\\bin" rmdir /S /Q "capture\\Validation\\new_method\\bin"
+	@if exist "capture\\Validation\\new_method\\elf" rmdir /S /Q "capture\\Validation\\new_method\\elf"
 
 xu-method-512: capture/Xu_method/bin/firmware_kyber512_Xu_method.hex
 xu-method-768: capture/Xu_method/bin/firmware_kyber768_Xu_method.hex
