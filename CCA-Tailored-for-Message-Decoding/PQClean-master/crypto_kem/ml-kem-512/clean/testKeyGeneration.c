@@ -387,7 +387,7 @@ int main(void){
 
 //static int from_hex(const char *hex, uint8_t *out, size_t out_len){
 //    size_t hex_len = strlen(hex);
-//    if (hex_len != out_len * 2) return -1; // 长度不匹配
+//    if (hex_len != out_len * 2) return -1; // length mismatch
 //
 //    for (size_t i = 0; i < out_len; i++){
 //        out[i] = hex_to_byte(hex[2*i], hex[2*i + 1]);

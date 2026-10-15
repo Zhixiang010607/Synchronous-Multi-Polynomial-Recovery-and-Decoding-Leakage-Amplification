@@ -828,7 +828,7 @@ int verify_signture(const uint8_t* pt_digest, uint64_t bytes_digest,
 
     for (int i = 0; i < m_SNOVA; ++i) {
         // gf16m_add(hash_in_GF16Matrix[i], hash_in_GF16Matrix[i],
-        // hash_in_GF16Matrix[i]); //歸零
+        // hash_in_GF16Matrix[i]); // reset to zero
         gf16m_set_zero(hash_in_GF16Matrix[i]);
         for (int alpha = 0; alpha < lsq_SNOVA; ++alpha) {
             for (int dj = 0; dj < v_SNOVA; ++dj) {

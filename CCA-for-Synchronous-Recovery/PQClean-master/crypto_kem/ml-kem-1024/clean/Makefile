@@ -11,7 +11,7 @@ OBJECTS=cbd.o indcpa.o kem.o ntt.o poly.o polyvec.o reduce.o symmetric-shake.o v
 
 CFLAGS=-O3 -Wall -Wextra -Wpedantic -Werror -Wno-overlength-strings -Wmissing-prototypes -Wredundant-decls -std=c99 -I../../../common $(EXTRAFLAGS)
 
-# ========= 新增：PQClean 的 common 模块 =========
+# ========= Added: PQClean common module =========
 COMMON_DIR   = ../../../common
 COMMON_SRCS  = \
 	$(COMMON_DIR)/fips202.c \
@@ -21,13 +21,13 @@ COMMON_SRCS  = \
 
 COMMON_OBJS  = $(COMMON_SRCS:.c=.o)
 
-# ========= 构建静态库（保持 PQClean 原样） =========
+# ========= Build the static library from the original PQClean sources =========
 all: $(LIB)
 
 %.o: %.c $(HEADERS)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-# 编译 common/*.c
+# Compile common/*.c
 $(COMMON_DIR)/%.o: $(COMMON_DIR)/%.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
